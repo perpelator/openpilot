@@ -84,6 +84,18 @@ void set_safety_mode(uint16_t mode, uint16_t param) {
       }
       can_silent = false;
       break;
+    case SAFETY_MAZDA:
+      set_intercept_relay(true, false);
+      heartbeat_counter = 0U;
+      heartbeat_lost = false;
+      // a GEN1 Torque Interceptor is reached through the OBD-port CAN; GEN2/GEN3 use the harness aux bus
+      if (GET_FLAG(param, MAZDA_FLAG_TORQUE_INTERCEPTOR) && !GET_FLAG(param, MAZDA_FLAG_GEN2) && !GET_FLAG(param, MAZDA_FLAG_GEN3)) {
+        current_board->set_can_mode(CAN_MODE_OBD_CAN2);
+      } else {
+        current_board->set_can_mode(CAN_MODE_NORMAL);
+      }
+      can_silent = false;
+      break;
     default:
       set_intercept_relay(true, false);
       heartbeat_counter = 0U;

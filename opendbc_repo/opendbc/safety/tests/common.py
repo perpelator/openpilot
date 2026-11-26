@@ -988,6 +988,12 @@ class SafetyTest(SafetyTestBase):
               continue
             if attr.startswith('TestFord') and current_test.startswith('TestFord'):
               continue
+            if attr.startswith('TestMazda') and current_test.startswith('TestMazda'):
+              continue
+            # Mazda GEN2 ACC (0x220 bus 2) overlaps Volvo EUCD; Mazda Radar Interceptor tracks
+            # (0x362, 0x365, 0x366 bus 0) overlap Toyota and Hyundai CAN-FD messages
+            if attr.startswith('TestMazda') or current_test.startswith('TestMazda'):
+              tx = list(filter(lambda m: (m[0], m[1]) not in ((0x220, 2), (0x362, 0), (0x365, 0), (0x366, 0)), tx))
             if attr.startswith('TestHyundaiCanfd') and current_test.startswith('TestHyundaiCanfd'):
               continue
             if {attr, current_test}.issubset({'TestHyundaiLongitudinalSafety', 'TestHyundaiLongitudinalSafetyCameraSCC',

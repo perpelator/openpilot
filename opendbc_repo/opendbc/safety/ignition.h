@@ -9,6 +9,8 @@
 bool ignition_can = false;
 uint32_t ignition_can_cnt = 0U;
 bool wake_on_can = false;
+// set once a Mazda GEN1 ignition frame (0x9E) is seen; GEN1 0x274 must not drive ignition
+static bool mazda_gen1_ignition_seen = false;
 uint32_t wake_on_can_cnt = 0U;
 #ifdef PANDA_HKG_REMOTE_START
 bool hkg_remote_climate_wake = false;
@@ -102,6 +104,14 @@ void ignition_can_hook(const CANPacket_t *msg) {
   // Mazda exception
   if (msg_matches(msg, 0x9EU, 0U, 8U)) {
     ignition_can = (msg->data[0] >> 5) == 0x6U;
+    ignition_can_cnt = 0U;
+    mazda_gen1_ignition_seen = true;
+  }
+
+  // Mazda 2019+ (GEN2/GEN3) exception. GEN1 also sends 0x274 with a different meaning,
+  // so it is ignored once the GEN1 ignition message has been seen.
+  if (!mazda_gen1_ignition_seen && msg_matches(msg, 0x274U, 0U, 8U)) {
+    ignition_can = (msg->data[5] & 0x4U) != 0U;
     ignition_can_cnt = 0U;
   }
 

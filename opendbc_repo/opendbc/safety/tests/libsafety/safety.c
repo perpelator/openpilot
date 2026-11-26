@@ -285,6 +285,7 @@ void init_tests(void){
 
   ignition_can = false;
   ignition_can_cnt = 0U;
+  mazda_gen1_ignition_seen = false;
 }
 
 // Direct native callback contracts do not change registered public admission.
