@@ -121,6 +121,11 @@
       "file": "icons_mici/chestnut_orange.png",
       "bytes": 13256,
       "sha256": "bf97a6738b294ac0aed9b2d075916cee0b7d3215bcd23381760900ede6a92748"
+    },
+    {
+      "file": "images/MazdaLogo.png",
+      "bytes": 65916,
+      "sha256": "2989a511afc42c49d98861c912225299966371f250db4a6cbe3fa7117877504d"
     }
   ]
 }

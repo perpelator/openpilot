@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 from openpilot.cereal import log
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.starpilot.ui.accent_theme import mazda_theme_enabled
 from openpilot.starpilot.ui.temperature import format_temperature
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, FONT_SCALE
 from openpilot.system.ui.lib.multilang import tr, tr_noop
@@ -76,6 +77,8 @@ class Sidebar(Widget):
 
     self._home_img = gui_app.texture("images/button_home.png", HOME_BTN.width, HOME_BTN.height)
     self._flag_img = gui_app.texture("images/button_flag.png", HOME_BTN.width, HOME_BTN.height)
+    # 2047x1669 logo fitted into the square home button.
+    self._mazda_home_img = gui_app.texture("images/MazdaLogo.png", int(HOME_BTN.width), int(HOME_BTN.width * 1669 / 2047))
     self._settings_img = gui_app.texture("images/button_settings.png", SETTINGS_BTN.width, SETTINGS_BTN.height)
     self._mic_img = gui_app.texture("icons/microphone.png", 30, 30)
     self._mic_indicator_rect = rl.Rectangle(0, 0, 0, 0)
@@ -161,10 +164,14 @@ class Sidebar(Widget):
 
     # Home/Flag button
     flag_pressed = mouse_down and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), HOME_BTN)
-    button_img = self._flag_img if ui_state.started else self._home_img
+    if ui_state.started:
+      button_img = self._flag_img
+    else:
+      button_img = self._mazda_home_img if mazda_theme_enabled() else self._home_img
 
     tint = Colors.BUTTON_PRESSED if (ui_state.started and flag_pressed) else Colors.BUTTON_NORMAL
-    rl.draw_texture_ex(button_img, rl.Vector2(HOME_BTN.x, HOME_BTN.y), 0.0, 1.0, tint)
+    rl.draw_texture_ex(button_img, rl.Vector2(HOME_BTN.x + (HOME_BTN.width - button_img.width) / 2,
+                                              HOME_BTN.y + (HOME_BTN.height - button_img.height) / 2), 0.0, 1.0, tint)
 
     # Microphone button
     if self._recording_audio:

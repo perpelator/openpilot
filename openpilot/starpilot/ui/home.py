@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 
 from openpilot.starpilot.ui.raylib import rl
+from openpilot.starpilot.ui.accent_theme import mazda_theme_enabled
 from openpilot.starpilot.ui.temperature import format_temperature
 
 from openpilot.starpilot.ui import clip
@@ -152,7 +153,11 @@ class HomeView:
 
   def _sidebar(self, state: HomeState):
     self._icon("images/button_settings.png", 200, 117, 50, 35)
-    self._icon("images/button_home.png", 180, 180, 60, 860)
+    if mazda_theme_enabled():
+      # 2047x1669 logo fitted into the 180x180 home button.
+      self._icon("images/MazdaLogo.png", 180, 147, 60, 877)
+    else:
+      self._icon("images/button_home.png", 180, 180, 60, 860)
     for index in range(5):
       color = rl.WHITE if index < state.network_strength else rl.Color(84, 84, 84, 255)
       rl.draw_circle(71 + index * 37, 209, 13, color)

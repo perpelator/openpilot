@@ -3,6 +3,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE="$ROOT_DIR/openpilot/selfdrive/assets/images/starpilot_boot.png"
+if [[ "$(head -c 1 "${PARAMS_ROOT:-/data/params}/d/MazdaTheme" 2>/dev/null || true)" == "1" ]]; then
+  SOURCE="$ROOT_DIR/openpilot/selfdrive/assets/images/mazda_boot.png"
+fi
 TARGET="/usr/comma/bg.png"
 
 [[ -f /AGNOS && -f "$SOURCE" && -f "$TARGET" ]] || exit 0

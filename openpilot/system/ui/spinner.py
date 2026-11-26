@@ -28,6 +28,19 @@ MARGIN_H = 100
 FONT_SIZE = 96
 LINE_HEIGHT = 104
 DARKGRAY = rl.Color(55, 55, 55, 255)
+# Pinned boot artwork, keyed by whether the Mazda theme is saved on.
+HERO_IMAGES = {
+  False: ("starpilot_boot.png", 493583, "f7da71fa91c961e8118d54756dae0324ecf74488cdd83d001b2c49a625f6a9de"),
+  True: ("mazda_boot.png", 65555, "ed7ddba913f308e488506ce5e20966f0ea78b7bc45ab942aebc9aec2249d8aaf"),
+}
+
+
+def mazda_theme_saved() -> bool:
+  try:
+    from openpilot.common.params import Params
+    return Params().get_bool("MazdaTheme")
+  except Exception:
+    return False
 
 
 def clamp(value, min_value, max_value):
@@ -38,11 +51,11 @@ class Spinner(Widget):
   def __init__(self):
     super().__init__()
     self._hero_texture = None
+    name, size, expected = HERO_IMAGES[mazda_theme_saved()]
     try:
-      with as_file(files("openpilot.selfdrive").joinpath("assets/images/starpilot_boot.png")) as hero:
-        expected = "f7da71fa91c961e8118d54756dae0324ecf74488cdd83d001b2c49a625f6a9de"
-        if hero.stat().st_size == 493583 and hashlib.sha256(hero.read_bytes()).hexdigest() == expected:
-          self._hero_texture = gui_app.texture("images/starpilot_boot.png", gui_app.width, gui_app.height)
+      with as_file(files("openpilot.selfdrive").joinpath(f"assets/images/{name}")) as hero:
+        if hero.stat().st_size == size and hashlib.sha256(hero.read_bytes()).hexdigest() == expected:
+          self._hero_texture = gui_app.texture(f"images/{name}", gui_app.width, gui_app.height)
     except (OSError, RuntimeError):
       pass
     self._comma_texture = gui_app.texture("images/spinner_comma.png", TEXTURE_SIZE, TEXTURE_SIZE)
