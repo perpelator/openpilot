@@ -337,7 +337,7 @@ class TestFwFingerprintTiming(unittest.TestCase):
     assert first.whitelist_ecus == second.whitelist_ecus
 
   def test_fw_query_timing(self):
-    total_ref_time = 8.5
+    total_ref_time = 8.7
     brand_ref_times = {
       'gm': 1.0,
       'body': 0.1,
@@ -346,7 +346,7 @@ class TestFwFingerprintTiming(unittest.TestCase):
       'ford': 1.6,
       'honda': 0.45,
       'hyundai': 0.65,
-      'mazda': 0.1,
+      'mazda': 0.3,  # TesterPresent queries for GEN2/GEN3 ECUs
       'nissan': 1.6,
       'subaru': 0.65,
       'tesla': 0.1,

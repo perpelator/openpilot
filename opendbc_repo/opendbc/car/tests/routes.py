@@ -45,6 +45,13 @@ non_tested_cars = [
   TESLA.TESLA_MODEL_S_PREAP,
   TOYOTA.TOYOTA_MATRIX_RETROFIT,
   VOLVO.VOLVO_V40,
+  # MoreTore Mazda interceptor platforms: no public routes yet.
+  MAZDA.MAZDA_CX8,
+  MAZDA.MAZDA_3_2019,
+  MAZDA.MAZDA_CX_30,
+  MAZDA.MAZDA_CX_50,
+  MAZDA.MAZDA_3_2023,
+  MAZDA.MAZDA_CX_30_2023,
   # These additional source-tested configurations still lack recorded routes.
   *unrecorded_route_gaps,
   GM.CADILLAC_ATS,

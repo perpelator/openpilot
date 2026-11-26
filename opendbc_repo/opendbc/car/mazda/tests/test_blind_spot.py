@@ -3,12 +3,12 @@ import unittest
 from opendbc.can import CANPacker
 from opendbc.car import Bus, gen_empty_fingerprint
 from opendbc.car.mazda.interface import CarInterface
-from opendbc.car.mazda.values import CAR, DBC
+from opendbc.car.mazda.values import DBC, GEN1, GEN2, GEN3
 
 
 class TestMazdaBlindSpot(unittest.TestCase):
   def test_reported_capability_matches_both_live_sides(self):
-    for model in CAR:
+    for model in sorted(GEN1):
       with self.subTest(model=model):
         cp = CarInterface.get_params(model, gen_empty_fingerprint(), [], False, False, False)
         self.assertTrue(cp.deprecated.enableBsm)
@@ -18,3 +18,10 @@ class TestMazdaBlindSpot(unittest.TestCase):
           packet = packer.make_can_msg('BSM', 0, {'LEFT_BS_STATUS': left, 'RIGHT_BS_STATUS': right})
           state = interface.update([(frame * 100_000_000, [packet])])
           self.assertEqual((state.leftBlindspot, state.rightBlindspot), (bool(left), bool(right)))
+
+  def test_gen2_gen3_do_not_report_blind_spot(self):
+    # GEN2/GEN3 CarState does not parse BSM, so it must not claim the capability.
+    for model in sorted(GEN2 | GEN3):
+      with self.subTest(model=model):
+        cp = CarInterface.get_params(model, gen_empty_fingerprint(), [], False, False, False)
+        self.assertFalse(cp.deprecated.enableBsm)

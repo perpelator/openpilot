@@ -21,8 +21,31 @@ class CarControllerParams:
   STEER_DRIVER_FACTOR = 1         # from dbc
   STEER_STEP = 1  # 100 Hz
 
+  # GEN1 Torque Interceptor limits
+  TI_STEER_MAX = 600
+  TI_STEER_DELTA_UP = 6
+  TI_STEER_DELTA_DOWN = 15
+  TI_STEER_DRIVER_ALLOWANCE = 15
+  TI_STEER_DRIVER_MULTIPLIER = 40
+  TI_STEER_DRIVER_FACTOR = 1
+  TI_STEER_ERROR_MAX = 350
+
   def __init__(self, CP):
-    pass
+    if CP.flags & (MazdaFlags.GEN2 | MazdaFlags.GEN3):
+      self.STEER_MAX = 8000
+      self.STEER_DELTA_UP = 45
+      self.STEER_DELTA_DOWN = 80
+      self.STEER_DRIVER_ALLOWANCE = 1400
+      self.STEER_DRIVER_MULTIPLIER = 5
+      self.STEER_DRIVER_FACTOR = 1
+      self.STEER_ERROR_MAX = 3500
+
+
+class TI_STATE:
+  DISCOVER = 0
+  OFF = 1
+  DRIVER_OVER = 2
+  RUN = 3
 
 
 @dataclass
@@ -48,12 +71,35 @@ class MazdaFlags(IntFlag):
   # Static flags
   # Gen 1 hardware: same CAN messages and same camera
   GEN1 = 1
+  GEN2 = 2
+  GEN3 = 4
+  # Optional hardware / configuration (set at startup from vehicle preferences)
+  TORQUE_INTERCEPTOR = 8
+  RADAR_INTERCEPTOR = 16
+  NO_FSC = 32
+  NO_MRCC = 64
+  MANUAL_TRANSMISSION = 128
+
+
+# The TI2 fork's name for the same flags; the safety param uses the same bit layout.
+MazdaSafetyFlags = MazdaFlags
+
+# Bits carried in safetyParam. GEN1 is implied by the absence of GEN2/GEN3, so a stock GEN1 car
+# keeps safetyParam == 0, which the stock AOL path depends on.
+SAFETY_PARAM_MASK = (MazdaFlags.GEN2 | MazdaFlags.GEN3 | MazdaFlags.TORQUE_INTERCEPTOR |
+                     MazdaFlags.RADAR_INTERCEPTOR | MazdaFlags.NO_FSC | MazdaFlags.NO_MRCC)
 
 
 @dataclass
 class MazdaPlatformConfig(PlatformConfig):
   dbc_dict: DbcDict = field(default_factory=lambda: {Bus.pt: 'mazda_2017'})
   flags: int = MazdaFlags.GEN1
+
+  def init(self):
+    if self.flags & MazdaFlags.GEN2:
+      self.dbc_dict = {Bus.pt: 'mazda_2019'}
+    elif self.flags & MazdaFlags.GEN3:
+      self.dbc_dict = {Bus.pt: 'mazda_2023'}
 
 
 class CAR(Platforms):
@@ -81,12 +127,44 @@ class CAR(Platforms):
     [MazdaCarDocs("Mazda CX-5 2022-25")],
     MAZDA_CX5.specs,
   )
+  MAZDA_CX8 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda CX-8 2018-23")],
+    MazdaCarSpecs(mass=4314 * CV.LB_TO_KG, wheelbase=2.930, steerRatio=15.5),
+  )
+  MAZDA_3_2019 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda 3 2019-23")],
+    MazdaCarSpecs(mass=3300 * CV.LB_TO_KG, wheelbase=2.725, steerRatio=15.59, centerToFrontRatio=0.38),
+    flags=MazdaFlags.GEN2,
+  )
+  MAZDA_CX_30 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda CX-30 2019-22")],
+    MazdaCarSpecs(mass=3375 * CV.LB_TO_KG, wheelbase=2.814, steerRatio=15.5, centerToFrontRatio=0.38),
+    flags=MazdaFlags.GEN2,
+  )
+  MAZDA_CX_50 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda CX-50 2022-24")],
+    MazdaCarSpecs(mass=3375 * CV.LB_TO_KG, wheelbase=2.814, steerRatio=15.5, centerToFrontRatio=0.41),
+    flags=MazdaFlags.GEN2,
+  )
+  MAZDA_3_2023 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda 3 2024-26")],
+    MazdaCarSpecs(mass=3300 * CV.LB_TO_KG, wheelbase=2.725, steerRatio=15.59, centerToFrontRatio=0.38),
+    flags=MazdaFlags.GEN3,
+  )
+  MAZDA_CX_30_2023 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda CX-30 2023-26")],
+    MazdaCarSpecs(mass=3375 * CV.LB_TO_KG, wheelbase=2.814, steerRatio=15.5, centerToFrontRatio=0.38),
+    flags=MazdaFlags.GEN3,
+  )
 
 
 class LKAS_LIMITS:
   STEER_THRESHOLD = 15
   DISABLE_SPEED = 45    # kph
   ENABLE_SPEED = 52     # kph
+  TI_STEER_THRESHOLD = 6
+  TI_DISABLE_SPEED = 0    # kph
+  TI_ENABLE_SPEED = 0     # kph
 
 
 class Buttons:
@@ -95,6 +173,7 @@ class Buttons:
   SET_MINUS = 2
   RESUME = 3
   CANCEL = 4
+  TURN_ON = 5
 
 
 FW_QUERY_CONFIG = FwQueryConfig(
@@ -106,7 +185,21 @@ FW_QUERY_CONFIG = FwQueryConfig(
       [StdQueries.MANUFACTURER_SOFTWARE_VERSION_RESPONSE],
       bus=0,
     ),
+    Request(
+      [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.MANUFACTURER_SOFTWARE_VERSION_REQUEST],
+      [StdQueries.TESTER_PRESENT_RESPONSE, StdQueries.MANUFACTURER_SOFTWARE_VERSION_RESPONSE],
+      whitelist_ecus=[Ecu.engine],
+    ),
+    Request(
+      [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.MANUFACTURER_SOFTWARE_VERSION_REQUEST],
+      [StdQueries.TESTER_PRESENT_RESPONSE, StdQueries.MANUFACTURER_SOFTWARE_VERSION_RESPONSE],
+      bus=0,
+      whitelist_ecus=[Ecu.eps, Ecu.abs, Ecu.fwdRadar, Ecu.fwdCamera, Ecu.transmission],
+    ),
   ],
 )
 
 DBC = CAR.create_dbc_map()
+GEN1 = frozenset(car for car in CAR if car.config.flags & MazdaFlags.GEN1)
+GEN2 = frozenset(car for car in CAR if car.config.flags & MazdaFlags.GEN2)
+GEN3 = frozenset(car for car in CAR if car.config.flags & MazdaFlags.GEN3)
