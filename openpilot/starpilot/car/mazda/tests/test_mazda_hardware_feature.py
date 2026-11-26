@@ -45,13 +45,13 @@ def keys(feature):
 
 def test_gen2_rows_hide_gen1_retrofits():
   rows = keys(MazdaHardwareFeature(Owner(cp_for(CAR.MAZDA_3_2019))))
-  assert rows == ["ManualTransmission", "BlendedACC", "MazdaTheme"]
+  assert rows == ["ManualTransmission", "BlendedACC"]
 
 
 def test_gen1_rows_offer_interceptors_and_blended_only_with_ri():
   cp = cp_for(CAR.MAZDA_CX5)
   assert keys(MazdaHardwareFeature(Owner(cp))) == ["TorqueInterceptorEnabled", "RadarInterceptorEnabled", "NoMRCC", "NoFSC",
-                                                    "ManualTransmission", "MazdaTheme"]
+                                                    "ManualTransmission"]
   assert "BlendedACC" in keys(MazdaHardwareFeature(Owner(cp, {"RadarInterceptorEnabled": "1"})))
 
 
@@ -81,9 +81,24 @@ def test_apply_rejects_rows_not_offered(monkeypatch):
 
 def test_feature_keys_cover_registry():
   assert FEATURE_KEYS == {"TorqueInterceptorEnabled", "RadarInterceptorEnabled", "NoMRCC", "NoFSC",
-                          "ManualTransmission", "BlendedACC", "MazdaTheme"}
+                          "ManualTransmission", "BlendedACC"}
 
 
 def replace_ns(ns, **kw):
   return SimpleNamespace(**{**vars(ns), **kw})
 
+
+
+def test_mazda_theme_is_an_appearance_row_on_any_car(tmp_path):
+  from openpilot.common.params import Params
+  from openpilot.starpilot.ui.appearance_owner import AppearanceOwner
+  from openpilot.starpilot.ui.presentation import Profile
+
+  params = Params(str(tmp_path))
+  owner = AppearanceOwner(params, lambda: True)
+  for profile in (Profile.COMPACT, Profile.LARGE):
+    row = next(row for row in owner.snapshot(profile).rows if row.key == "MazdaTheme")
+    assert row.value == "Off" and row.available and row.default_value == "Off"
+  assert owner.apply(SimpleNamespace(key="MazdaTheme", value="On", expected=row.source))
+  assert params.get_bool("MazdaTheme")
+  assert next(r for r in owner.snapshot(Profile.LARGE).rows if r.key == "MazdaTheme").value == "On"

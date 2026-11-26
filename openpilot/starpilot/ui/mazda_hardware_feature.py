@@ -19,8 +19,7 @@ COMMON_ROWS = (
 )
 BLENDED_ROW = ("BlendedACC", "Blended ACC",
                "Stock ACC drives normally and openpilot takes over when Experimental Mode is active." + NEXT_DRIVE)
-THEME_ROW = ("MazdaTheme", "Mazda Theme", "Replace StarPilot's purple accents with Mazda gray and white.")
-FEATURE_KEYS = frozenset((*KEYS, THEME_ROW[0]))
+FEATURE_KEYS = frozenset(KEYS)  # The Mazda Theme lives under Appearance.
 
 
 class MazdaHardwareFeature:
@@ -42,7 +41,6 @@ class MazdaHardwareFeature:
     ri_selected = self.owner._value("RadarInterceptorEnabled")[0] == "1"
     if blended_acc_supported(cp) or (is_gen1(cp) and ri_selected):
       specs.append(BLENDED_ROW)
-    specs.append(THEME_ROW)
     return specs
 
   def rows(self, parked):

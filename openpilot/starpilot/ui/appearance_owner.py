@@ -14,6 +14,8 @@ from openpilot.starpilot.ui.feature_settings_state import FeatureRow, FeatureSet
 from openpilot.starpilot.ui.presentation import Profile
 
 
+MAZDA_THEME_KEY = "MazdaTheme"
+
 # Widget visibility, the stopped timer and Rainbow Road live in the onroad customization document.
 LABELS = {
   "DeveloperSidebar": "Developer Sidebar",
@@ -88,6 +90,7 @@ class AppearanceOwner:
                 for key, value in DEFAULTS.items()}
     defaults.update(CameraView='Standard', LeadInfo='Off')
     rows = tuple(replace(row, default_value=defaults[row.key]) if row.key in defaults else row for row in rows)
+    rows += (self._mazda_theme_row(parked),)
     raw, document = self._motion_source()
     # Galaxy edits this same switch in its per-screen widget editor.
     if not include_large:
@@ -118,7 +121,24 @@ class AppearanceOwner:
     return FeatureSettingsState("developer", "Developer", "Advanced display calibration for every vehicle.",
                                 (row,), self.parked())
 
+  def _mazda_theme_row(self, parked: bool) -> FeatureRow:
+    raw, readable = read_saved(self.params, MAZDA_THEME_KEY, MAX_RAW_BYTES)
+    valid = readable and raw in (None, b"0", b"1")
+    value = ("On" if raw == b"1" else "Off") if valid else "Invalid saved choice"
+    return FeatureRow(MAZDA_THEME_KEY, "Mazda Theme", value, source=raw, choices=("Off", "On"),
+                      available=parked and readable, default_value="Off",
+                      reason="Replace StarPilot's purple accents with Mazda gray and white." if valid else
+                             "Saved choice cannot be read" if not readable else "Choose Off to repair",
+                      repair_value="Off" if readable and not valid else "")
+
   def apply(self, request: FeatureSettingsRequest) -> bool:
+    if request.key == MAZDA_THEME_KEY:
+      if request.value not in ("Off", "On"):
+        return False
+      result = commit_exact(self.params, key=MAZDA_THEME_KEY, max_bytes=MAX_RAW_BYTES,
+                            raw=b"1" if request.value == "On" else b"0", expected=request.expected,
+                            authorized=self.parked, temp_prefix=".appearance-")
+      return result.committed and result.verified
     if request.key == "SpeedDisplayOffset":
       raw, document = self._motion_source()
       if document is None or request.expected != raw or type(request.value) is not str:
