@@ -7,6 +7,21 @@ from opendbc.car.toyota.values import ToyotaFlags
 from openpilot.starpilot.saved_source import read_saved
 from openpilot.starpilot.car.tesla.radar_settings import RadarSettings
 from openpilot.starpilot.car.tesla.pedal_preferences import PedalSettings
+from opendbc.car.mazda.hardware_options import MazdaHardware
+
+
+def read_mazda_hardware(params, *, enabled: bool) -> MazdaHardware:
+  """Installed Mazda hardware. These describe the car, so they are not gated by SafeMode."""
+  if not enabled:
+    return MazdaHardware()
+
+  def flag(key):
+    try:
+      return read_saved(params, key, 8) == (b"1", True)
+    except (OSError, TypeError, ValueError):
+      return False
+  return MazdaHardware(torque_interceptor=flag("TorqueInterceptorEnabled"), radar_interceptor=flag("RadarInterceptorEnabled"),
+                       no_mrcc=flag("NoMRCC"), no_fsc=flag("NoFSC"), manual_transmission=flag("ManualTransmission"))
 
 
 def bolt_disable_supported(cp) -> bool:
@@ -63,6 +78,8 @@ class VehicleStartupPreferences:
   toyota_unlock_doors: bool = False
   gm_cancel_remap: bool = False
   vw_stock_long: bool = field(default=False, kw_only=True)
+  mazda_hardware: MazdaHardware = field(default_factory=MazdaHardware, kw_only=True)
+  mazda_blended_acc: bool = field(default=False, kw_only=True)
 
   @classmethod
   def read(cls, params, *, enabled: bool):
@@ -107,7 +124,7 @@ class VehicleStartupPreferences:
       return cls(controller_selection=controller_selection, vw_stock_long=vw_stock_long,
                  subaru_smoothing=smoothing, disable_bolt_long=disable_bolt, honda_bosch_a_radar=honda_radar, tesla_preap_stock=preap_stock,
                  tesla_preap_radar=radar, tesla_preap_pedal=pedal,
-                 gm_camera_pedal=False, toyota_filter=False)
+                 gm_camera_pedal=False, toyota_filter=False, mazda_hardware=read_mazda_hardware(params, enabled=enabled))
     try:
       pitch, pitch_readable = read_saved(params, "LongPitch", 8)
       pitch_enabled = not (enabled and pitch_readable and pitch == b"0" and readable and safe in (None, b"0"))
@@ -155,7 +172,10 @@ class VehicleStartupPreferences:
                toyota_filter=bool(enabled and not disable_bolt and readable and safe in (None, b"0")),
                turn_assist=bool(enabled and assist and readable and safe in (None, b"0")),
                gm_long_pitch=pitch_enabled, disable_bolt_long=disable_bolt, honda_bosch_a_radar=honda_radar,
-               tesla_preap_stock=preap_stock, tesla_preap_radar=radar, tesla_preap_pedal=pedal)
+               tesla_preap_stock=preap_stock, tesla_preap_radar=radar, tesla_preap_pedal=pedal,
+               mazda_hardware=read_mazda_hardware(params, enabled=enabled),
+               mazda_blended_acc=bool(enabled and readable and safe in (None, b"0") and
+                                      read_saved(params, "BlendedACC", 8) in ((None, True), (b"1", True))))
 
   def _prepare_honda_radar(self, cp) -> None:
     if cp.brand != "honda":
@@ -257,6 +277,8 @@ class VehicleStartupPreferences:
       configure_radar(cp)
     from opendbc.bluepilot_lateral.hosts.starpilot.safety_param import init_ford_safety_param_starpilot
     init_ford_safety_param_starpilot(cp, dict(self.ford_bluepilot))
+    from opendbc.car.mazda.hardware_options import prepare as prepare_mazda_hardware
+    prepare_mazda_hardware(cp, self.mazda_hardware)
     from openpilot.starpilot.lateral.controller_selection import prepare_controller
     return prepare_controller(cp, self.controller_selection)
 
@@ -307,11 +329,18 @@ class VehicleStartupPreferences:
       configure_radar(cp)
 
     prepare_smoothing(cp, self.subaru_smoothing)
+    from opendbc.car.mazda.hardware_options import prepare as prepare_mazda_hardware
+    prepare_mazda_hardware(cp, self.mazda_hardware)
 
   def configure_controller(self, ci) -> None:
     from opendbc.car.gm.values import (CAR, is_bolt_euv_longitudinal, is_volt_longitudinal, is_gm_auto_hold,
                                      is_volt_one_pedal, camera_acc_pedal_profile, volt_cc_pedal_profile)
     cp = ci.CP
+    if ci.CC is not None and cp.brand == "mazda" and self.mazda_blended_acc and not cp.passive and not cp.dashcamOnly:
+      from opendbc.car.mazda.hardware_options import blended_acc_supported
+      if blended_acc_supported(cp):
+        from openpilot.starpilot.car.mazda.blended_acc import BlendedAccInput
+        ci.CC.blended_acc_input = BlendedAccInput()
     if ci.CC is not None and cp.brand == "toyota" and not cp.passive and not cp.dashcamOnly and not cp.notCar:
       from opendbc.car.toyota.sng import eligible
       ci.CC.sng_hack = self.toyota_sng and eligible(cp)

@@ -4,18 +4,22 @@ import pytest
 from opendbc.can import CANPacker
 from opendbc.car import Bus, gen_empty_fingerprint
 from opendbc.car.mazda.interface import CarInterface
-from opendbc.car.mazda.values import CAR, DBC
+from opendbc.car.mazda.values import CAR, DBC, GEN1
 from opendbc.car.mazda.tests.test_stock_startup import complete_frames, exercise_startup
 from openpilot.starpilot.car.mazda import dashboard
 
 SUPPORTED = (CAR.MAZDA_CX5, CAR.MAZDA_CX5_2022, CAR.MAZDA_CX9_2021)
+# GEN1 cars that are not dashcam-only; CX-8 came with the Torque Interceptor port
+NOT_DASHCAM = (*SUPPORTED, CAR.MAZDA_CX8)
+# GEN2/GEN3 interceptor platforms have their own ownership (see test_hardware_options.py)
+GEN1_CARS = sorted(GEN1)
 
 
-@pytest.mark.parametrize('identity', list(CAR))
+@pytest.mark.parametrize('identity', GEN1_CARS)
 @pytest.mark.parametrize('alpha,release', ((False, False), (True, False), (False, True), (True, True)))
 def test_all_factory_variants_preserve_stock_ownership(identity, alpha, release):
   cp = CarInterface.get_params(identity, gen_empty_fingerprint(), [], alpha, release, False)
-  assert cp.dashcamOnly is (identity not in SUPPORTED)
+  assert cp.dashcamOnly is (identity not in NOT_DASHCAM)
   assert cp.pcmCruise and not cp.openpilotLongitudinalControl and cp.mass > 1000
   assert cp.steerActuatorDelay == pytest.approx(0.1) and cp.steerLimitTimer == pytest.approx(0.8)
   assert cp.safetyConfigs[0].safetyParam == 0 and len(cp.safetyConfigs) == 1
@@ -95,7 +99,7 @@ def test_composition_preserves_other_evidence(age, health, monkeypatch):
   assert message.starpilotCarState.dashboardStopSign == int(valid)
 
 
-@pytest.mark.parametrize('identity', list(CAR))
+@pytest.mark.parametrize('identity', GEN1_CARS)
 def test_all_six_dom_dashboard_identities_observe_without_new_actuation(identity, monkeypatch):
   cp = CarInterface.get_params(identity, gen_empty_fingerprint(), [], False, False, False)
   ci = CarInterface(cp)
@@ -114,5 +118,5 @@ def test_all_six_dom_dashboard_identities_observe_without_new_actuation(identity
   message = dashboard.compose(cp, ci.CS, state, None, car_state_stamp=now)
   assert message.starpilotCarState.dashboardStopSign == 1
   assert cp.to_dict() == before
-  assert cp.dashcamOnly is (identity not in SUPPORTED)
+  assert cp.dashcamOnly is (identity not in NOT_DASHCAM)
   assert cp.pcmCruise and not cp.openpilotLongitudinalControl

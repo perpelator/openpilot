@@ -37,7 +37,7 @@ def blended_acc_supported(cp):
   return supported(cp) and bool(cp.openpilotLongitudinalControl)
 
 
-def prepare(cp, hardware: MazdaHardware, *, alpha_long=False):
+def prepare(cp, hardware: MazdaHardware):
   """Apply the selected optional hardware to a freshly fingerprinted Mazda CarParams."""
   if not supported(cp):
     return cp
@@ -63,7 +63,6 @@ def prepare(cp, hardware: MazdaHardware, *, alpha_long=False):
   if hardware.radar_interceptor:
     cp.flags |= int(MazdaFlags.RADAR_INTERCEPTOR)
     safety.safetyParam |= int(MazdaFlags.RADAR_INTERCEPTOR)
-    cp.alphaLongitudinalAvailable = alpha_long
     cp.openpilotLongitudinalControl = True
     cp.radarUnavailable = False
     cp.deprecated.startingState = True

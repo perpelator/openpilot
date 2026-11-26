@@ -7,7 +7,8 @@ from openpilot.starpilot.vehicle_selection import read_selection
 STARTUP_KEYS = ('SubaruAvhStartup', 'SubaruStopStartOff', 'AlphaLongitudinalEnabled', 'IsReleaseBranch', 'OpenpilotEnabledToggle', 'SafeMode',
                 'DisableOpenpilotLongitudinal', 'ToyotaAutoHold', 'JeepBrakeHold',
                 'VoltSNG', 'GMAutoHold', 'VoltOnePedalMode', 'TurnAssist', 'LongPitch',
-                'HondaBoschARadar', 'NAPPedalEnabled', 'NAPRadarEnabled', 'NAPRadarBehindNosecone')
+                'HondaBoschARadar', 'NAPPedalEnabled', 'NAPRadarEnabled', 'NAPRadarBehindNosecone',
+                'TorqueInterceptorEnabled', 'RadarInterceptorEnabled', 'NoMRCC', 'NoFSC', 'ManualTransmission', 'BlendedACC')
 
 
 def _editor_cp(cp):

@@ -6,6 +6,7 @@ Reset and migration actions additionally require a parked vehicle.
 """
 
 from __future__ import annotations
+from openpilot.starpilot.ui.mazda_hardware_feature import FEATURE_KEYS as mazda_keys
 
 from openpilot.starpilot.ui.feature_profile_edit import (edit_document, PRESETS as PRESETS,
                                                         PROFILE_NAMES as PROFILE_NAMES, DOCUMENT_PROFILE_NAMES as DOCUMENT_PROFILE_NAMES)
@@ -153,6 +154,8 @@ class FeatureSettingsOwner:
     self.tesla_coop = TeslaCoopFeature(self)
     from openpilot.starpilot.ui.gm_cancel_remap_feature import GmCancelRemapFeature
     self.gm_cancel_remap = GmCancelRemapFeature(self)
+    from openpilot.starpilot.ui.mazda_hardware_feature import MazdaHardwareFeature
+    self.mazda_hw = MazdaHardwareFeature(self)
 
     self.preap_radar = PreAPRadarFeature(self)
     from openpilot.starpilot.ui.subaru_smoothing_feature import SubaruSmoothingFeature
@@ -882,7 +885,7 @@ class FeatureSettingsOwner:
           self._gm_stop_capability("GMAutoHold") is not None or self.tesla_screen.capability() is not None or self.tesla_coop.capability() is not None or
           self.gm_tune.capability() is not None or self.gm_truck.capability() is not None or
           self.gm_ev_preset.capability() is not None or self.volt_radar.capability() is not None or
-          self.panda_wake.capability() is not None or FordRearFogFeature(self).capability() is not None or
+          self.panda_wake.capability() is not None or FordRearFogFeature(self).capability() is not None or self.mazda_hw.capability() or
           preap_radar_capability(self.vehicle_params()) is not None):
         rows.append(FeatureRow("", "Vehicle Settings", "Configure features supported by your vehicle", page=FeaturePage.VEHICLE, available=True))
       rows.append(FeatureRow("", "Driving Personalities", "Adjust Aggressive, Standard, Relaxed and Traffic profiles",
@@ -927,6 +930,7 @@ class FeatureSettingsOwner:
       rows.extend(self.tesla_screen.rows(parked))
       rows.extend(self.tesla_coop.rows(parked))
       rows.extend(self.gm_cancel_remap.rows(parked))
+      rows.extend(self.mazda_hw.rows(parked))
 
       rows.extend(self.preap_radar.rows())
       rows.extend(self.subaru_smoothing.rows(parked))
@@ -1464,6 +1468,8 @@ class FeatureSettingsOwner:
       return self.controller.apply_learning(request)
     if key == "RemapCancelToDistance":
       return self.gm_cancel_remap.apply(request)
+    if key in mazda_keys:
+      return self.mazda_hw.apply(request)
     if key == "GMPedalLongitudinal":
       return self._apply_pedal_setup(request)
     if key in PREAP_RADAR_KEYS:
