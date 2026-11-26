@@ -3,6 +3,7 @@
 import math
 
 from openpilot.starpilot.ui.raylib import rl
+from openpilot.starpilot.ui.accent_theme import tint
 
 from openpilot.starpilot.ui.onroad_state import ObservationKind, OnroadState, slc_accept_available
 from openpilot.starpilot.ui.unified_speed_presentation import displayed_limit_mps
@@ -84,6 +85,6 @@ class SpeedLimitPulse:
     if elapsed >= 3.0:
       return base
     fraction = (1 - math.cos(2 * math.pi * elapsed)) / 2
-    target = (188, 132, 255)
+    target = tint(188, 132, 255)
     return rl.Color(*(round(value + (target - value) * fraction)
                       for value, target in zip((base.r, base.g, base.b), target, strict=True)), base.a)

@@ -8,13 +8,14 @@ import math
 import random
 from functools import lru_cache
 from openpilot.starpilot.ui.raylib import rl
+from openpilot.starpilot.ui.accent_theme import themed
 from openpilot.starpilot.ui.home_geometry import outside_rounded_border
 from openpilot.starpilot.ui.presentation import FontRole
 from openpilot.starpilot.ui.feature_settings_state import FEATURE_HEADER_HEIGHT, FEATURE_BACK_WIDTH
 
 TILE_RADIUS_PX = 18.0
 
-ACCENT = rl.Color(139, 92, 246, 255)
+ACCENT = themed(139, 92, 246, 255)
 PANEL_BG = rl.Color(8, 8, 10, 255)
 PANEL_BORDER = rl.Color(255, 255, 255, 22)
 PANEL_INNER_BORDER = rl.Color(92, 116, 151, 14)
@@ -22,8 +23,8 @@ TEXT_PRIMARY = rl.Color(236, 242, 250, 255)
 TEXT_SECONDARY = rl.Color(200, 210, 225, 255)
 TEXT_MUTED = rl.Color(160, 170, 185, 255)
 ROW_SEPARATOR = rl.Color(255, 255, 255, 16)
-ACTIVE_ROW_BG = rl.Color(139, 92, 246, 18)
-ACTIVE_ROW_BORDER = rl.Color(139, 92, 246, 44)
+ACTIVE_ROW_BG = themed(139, 92, 246, 18)
+ACTIVE_ROW_BORDER = themed(139, 92, 246, 44)
 CONTROL_BG = rl.Color(255, 255, 255, 10)
 CONTROL_BORDER = rl.Color(255, 255, 255, 22)
 CONTROL_PRESSED_BG = rl.color_lerp(PANEL_BG, ACCENT, 0.3)

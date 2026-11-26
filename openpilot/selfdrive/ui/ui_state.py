@@ -478,6 +478,8 @@ class UIState:
     self.aol_runtime = bool(self.CP is not None and feature_enabled(self.params, self.CP, "aol", os.environ))
     self.recording_audio = self.params.get_bool("RecordAudio") and self.started
     self.is_metric = self.params.get_bool("IsMetric")
+    from openpilot.starpilot.ui.accent_theme import set_mazda_theme
+    set_mazda_theme(self.params.get_bool("MazdaTheme"))
     self.temperature_metric = read_temperature_metric(self.params, self.is_metric)
     self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
     self.always_on_dm = self.params.get_bool("AlwaysOnDM")
