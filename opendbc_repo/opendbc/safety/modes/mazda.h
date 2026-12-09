@@ -290,7 +290,9 @@ static safety_config mazda_init(uint16_t param) {
   };
 
   static const RxCheck mazda_2023_rx_checks[] = {
-    {.msg = {{MAZDA_2023_BRAKE,         0, 8, 5U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    // Sent at 5 Hz, but 7.1's core rejects RX checks declared below 10 Hz. Declaring 10 Hz keeps the
+    // lag window at its 1 s floor, which still covers the 200 ms period.
+    {.msg = {{MAZDA_2023_BRAKE,         0, 8, 10U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
     {.msg = {{MAZDA_2019_GAS,           2, 8, 100U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
     {.msg = {{MAZDA_2019_CRUISE,        1, 8, 10U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
     {.msg = {{MAZDA_2023_SPEED,         2, 8, 30U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
