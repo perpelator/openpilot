@@ -80,6 +80,7 @@ class HomeState:
   temperature_metric: bool = False
   temperature_high: bool = False
   jetlink: str = "off"
+  header_inset: float = 0.0  # left header width taken by upstream's UPDATE / ALERTS pills
 
 
 @dataclass(frozen=True)

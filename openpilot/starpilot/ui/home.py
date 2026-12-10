@@ -115,7 +115,7 @@ class HomeView:
 
   def _large(self, state: HomeState) -> None:
     self._sidebar(state)
-    header = rl.Rectangle(340, 40, 1780, 80)
+    header = rl.Rectangle(340 + state.header_inset, 40, 1780 - state.header_inset, 80)
     description = state.description
     if state.branch in ("StarPilot", "stable"):
       parts = description.split(" / ")

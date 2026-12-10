@@ -1466,7 +1466,8 @@ class StarShellSession(TeslaSpeedActions):
           label = "Driving model unavailable"
         self._home_model = (now, label)
       local_label = label if previous is None or not 0 <= now - previous[0] < 1.0 else previous[1]
-      snapshot = replace(snapshot, home=replace(snapshot.home, model_label=snapshot.home.model_label or local_label))
+      snapshot = replace(snapshot, home=replace(snapshot.home, model_label=snapshot.home.model_label or local_label,
+                                                header_inset=getattr(self, "home_header_inset", 0.0)))
     preview_flags = getattr(self, "_visual_preview_flags", frozenset())
     if mode == ShellMode.ONROAD and preview_flags:
       visual = preview_at(preview_flags,
@@ -1921,6 +1922,17 @@ class StarShellSession(TeslaSpeedActions):
     self.fonts.close()
 
 
+def _home_pill_inset(home) -> float:
+  """Header width used by upstream's UPDATE / ALERTS pills, plus a gap, so the StarPilot title stays clear of them."""
+  if home.alert_count > 0:
+    right = home.alert_notif_rect.width + (220 if home.update_available else 0)
+  elif home.update_available:
+    right = home.update_notif_rect.width
+  else:
+    return 0.0
+  return right + 40
+
+
 class StarMainLayout(MainLayout):
   """Large existing app transitions/onboarding with full-canvas StarPilot views."""
 
@@ -2136,6 +2148,8 @@ class StarMainLayout(MainLayout):
     mode = {MainState.HOME: ShellMode.HOME, MainState.SETTINGS: ShellMode.SETTINGS,
             MainState.ONROAD: ShellMode.ONROAD}[self._current_mode]
     self.page.mode = mode
+    if on_home:
+      self.star.home_header_inset = _home_pill_inset(self._home_layout)
     self.page.render(rect)
     if on_home:
       # StarPilot draws its own home: keep upstream's alert refresh, header pills and pill taps

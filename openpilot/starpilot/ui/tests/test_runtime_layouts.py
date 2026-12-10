@@ -53,7 +53,7 @@ class TestOptInLayouts(unittest.TestCase):
       settings = Mock()
       settings._panels = {panel: NS(instance=Mock()) for panel in PanelType}
       settings._panels[PanelType.TOGGLES].instance._scroller._items = []
-      layout._home_layout = Mock(current_state=runtime_app.HomeLayoutState.HOME)
+      layout._home_layout = Mock(current_state=runtime_app.HomeLayoutState.HOME, alert_count=0, update_available=False)
       layout._layouts = {runtime_app.MainState.HOME: layout._home_layout, runtime_app.MainState.SETTINGS: settings,
                          runtime_app.MainState.ONROAD: camera}
       layout._current_mode = runtime_app.MainState.HOME
@@ -95,12 +95,14 @@ class TestOptInLayouts(unittest.TestCase):
     layout._rect = runtime_app.rl.Rectangle(0, 0, 2160, 1080)
     layout._sidebar = Mock(spec=Sidebar, is_visible=True)
     layout.page = Mock()
-    layout._home_layout = home = Mock(current_state=runtime_app.HomeLayoutState.HOME)
+    layout.star = Mock()
+    layout._home_layout = home = Mock(current_state=runtime_app.HomeLayoutState.HOME, alert_count=0, update_available=False)
     with patch.object(runtime_app.ui_state, "is_body", False), \
          patch.object(runtime_app.MainLayout, "_render_main_content") as upstream_render:
       layout._render_main_content()
       upstream_render.assert_not_called()
       layout.page.render.assert_called_once_with(layout._rect)
+      self.assertEqual(layout.star.home_header_inset, 0.0)  # no pills, so the title keeps the whole header
       # Upstream's alert refresh, header pills and pill taps run over the StarPilot home, in its header row.
       rect = home.set_rect.call_args.args[0]
       self.assertEqual((rect.x, rect.width), (300, 1860))
@@ -249,3 +251,16 @@ class TestOptInLayouts(unittest.TestCase):
 
 if __name__ == "__main__":
   unittest.main()
+
+
+def test_home_title_leaves_room_for_upstream_header_pills():
+  from types import SimpleNamespace
+  rect = lambda w: SimpleNamespace(width=w)  # noqa: E731
+  home = SimpleNamespace(alert_count=0, update_available=False, alert_notif_rect=rect(220), update_notif_rect=rect(200))
+  assert runtime_app._home_pill_inset(home) == 0.0
+  home.alert_count = 1
+  assert runtime_app._home_pill_inset(home) == 260
+  home.update_available = True
+  assert runtime_app._home_pill_inset(home) == 480
+  home.alert_count = 0
+  assert runtime_app._home_pill_inset(home) == 240
