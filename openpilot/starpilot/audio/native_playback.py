@@ -141,7 +141,7 @@ class NativePlayback:
       if self.lib.audio_publish_bank(self.handle, pointers, lengths, len(arrays), self.bank_sequence + 1):
         self.bank_sequence += 1
         self.signature = signature
-        self.builtin = {key: owner.pack_loader.is_builtin(owner.loaded_sounds[key]) for key in self.keys}
+        self.builtin = {key: owner.pack_loader.has_auto_floor(owner.loaded_sounds[key]) for key in self.keys}
         self.sounds = dict(owner.loaded_sounds)
     if not self.sounds:
       return False

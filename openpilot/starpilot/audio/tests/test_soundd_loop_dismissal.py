@@ -16,7 +16,7 @@ def daemon_for(samples, *, builtin):
   daemon.pending_stop = False
   daemon.loaded_sounds = {soundd.AudibleAlert.warningSoft: samples,
                           soundd.AudibleAlert.warningImmediate: -samples}
-  daemon.pack_loader = Mock(is_builtin=Mock(return_value=builtin))
+  daemon.pack_loader = Mock(has_auto_floor=Mock(return_value=builtin))
   daemon.saved_volumes = {"WarningSoftVolume": 100, "WarningImmediateVolume": 100}
   return daemon
 

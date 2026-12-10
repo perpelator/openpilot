@@ -80,6 +80,22 @@ class PreviewTests(unittest.TestCase):
     sound.refresh_saved_volumes.assert_called_once()
     self.assertLessEqual(clock[0], 1.05)
 
+  def test_chime_rows_play_engage_then_disengage(self):
+    clock = [0.0]
+    @contextmanager
+    def audio_stream(_):
+      yield
+    sound = SimpleNamespace(refresh_saved_volumes=Mock(), update_alert=Mock(), update_critical_sound=Mock(), native_audio=None,
+                            loaded_sounds={7: [0] * 24000, 8: [0] * 48000}, get_stream=audio_stream)
+    def sleep(seconds):
+      clock[0] += seconds
+    play_saved_alert('AccEngageVolume', params=SimpleNamespace(get_bool=lambda _: False),
+                     context=SimpleNamespace(offroad=lambda: True, evidence_wait_ms=750), sound=sound, audio=object(),
+                     alert=7, then=8, now=lambda: clock[0], sleep=sleep)
+    self.assertEqual([c.args for c in sound.update_alert.call_args_list], [(7,), (8,)])
+    self.assertEqual(sound.update_alert.call_args_list[1].kwargs, {'chime_volume': 'AccEngageVolume'})
+    self.assertGreaterEqual(clock[0], 0.5 + 0.3 + 1.0)
+
   def test_driver_camera_prevents_any_audio_stream(self):
     sound = SimpleNamespace(get_stream=Mock())
     with self.assertRaises(AlertPreviewError):

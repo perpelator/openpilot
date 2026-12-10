@@ -223,6 +223,20 @@ class TiciSpeakerTests(unittest.TestCase):
       self.assertTrue(np.isfinite(output).all())
       self.assertLessEqual(np.max(np.abs(output)), np.max(np.abs(samples)))
 
+  def test_pack_sounds_keep_the_auto_floor_but_stock_fallbacks_do_not(self):
+    with tempfile.TemporaryDirectory() as temporary:
+      params = Params(str(Path(temporary) / 'params'))
+      params.put('SoundPack', 'custom', block=True)
+      stock = Path(BASEDIR) / 'openpilot/selfdrive/assets/sounds'
+      sounds = Path(temporary) / 'packs' / 'custom' / 'sounds'
+      sounds.mkdir(parents=True)
+      (sounds / 'engage.wav').write_bytes((stock / 'engage.wav').read_bytes())
+      loader = SoundPackLoader(params, stock, Path(temporary) / 'packs', device_type='tizi')
+      loaded = loader.refresh(('engage.wav', 'disengage.wav'), 0)
+      assert loaded is not None
+      self.assertTrue(loader.has_auto_floor(loaded['engage.wav']))
+      self.assertFalse(loader.has_auto_floor(loaded['disengage.wav']))  # missing from the pack: comma's stock sound
+
   def test_only_tici_builtin_changes_and_retains_cached_identity(self):
     with tempfile.TemporaryDirectory() as temporary:
       params = Params(str(Path(temporary) / 'params'))
@@ -237,7 +251,7 @@ class TiciSpeakerTests(unittest.TestCase):
           for name, samples in loaded.items():
             original = read_wav(stock.parent / 'sounds_starpilot' / BUILTIN_FILES[name])
             self.assertEqual(len(samples), len(original))
-            self.assertTrue(loader.is_builtin(samples))
+            self.assertTrue(loader.has_auto_floor(samples))
             self.assertFalse(samples.flags.writeable)
             if device == 'tici':
               self.assertEqual(samples[0], 0.)

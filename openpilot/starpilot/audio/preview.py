@@ -53,7 +53,11 @@ class AlertPreview:
       self.lock.release()
 
 
-def play_saved_alert(key, *, params, context, sound, audio, alert, now=time.monotonic, sleep=time.sleep):
+CHIME_PAIR_GAP = 0.3  # seconds of silence between the engage and disengage chimes
+
+
+def play_saved_alert(key, *, params, context, sound, audio, alert, then=None, now=time.monotonic, sleep=time.sleep):
+  """Play one saved alert; `then` follows it, so engage/disengage rows can play both chimes."""
   if key not in ALERTS or not context.offroad() or params.get_bool('IsDriverViewEnabled'):
     raise AlertPreviewError('Offroad audio is unavailable.')
   context.evidence_wait_ms = 0
@@ -70,8 +74,8 @@ def play_saved_alert(key, *, params, context, sound, audio, alert, now=time.mono
   if not context.offroad() or params.get_bool('IsDriverViewEnabled'):
     stream.close()
     raise AlertPreviewError('Preview stopped before playback.')
-  with stream:
-    deadline = now() + duration
+  def hold(seconds):
+    deadline = now() + seconds
     while now() < deadline:
       if not context.offroad() or params.get_bool('IsDriverViewEnabled'):
         raise AlertPreviewError('Preview stopped.')
@@ -79,6 +83,13 @@ def play_saved_alert(key, *, params, context, sound, audio, alert, now=time.mono
       if sound.native_audio is not None:
         sound.native_audio.publish()
       sleep(.05)
+
+  with stream:
+    hold(duration)
+    if then is not None:
+      hold(CHIME_PAIR_GAP)
+      sound.update_alert(then, chime_volume=key)
+      hold(min(3.0, len(sound.loaded_sounds[then]) / 48000))
 
 
 def main():
@@ -104,7 +115,8 @@ def main():
     micd.patch_sounddevice(sounddevice)
     key = sys.argv[1]
     play_saved_alert(key, params=params, context=context, sound=Soundd(params), audio=sounddevice,
-                     alert=getattr(AudibleAlert, ALERTS[key]))
+                     alert=getattr(AudibleAlert, ALERTS[key]),
+                     then=AudibleAlert.disengage if key in (AOL_ENGAGE_VOLUME, ACC_ENGAGE_VOLUME) else None)
     return 0
   except (AlertPreviewError, BlockingIOError):
     return 2

@@ -153,7 +153,7 @@ class Soundd:
 
     key = self.alert_volume_key(producing_alert)
     ambient = self.current_volume
-    if sound_data is not None and self.pack_loader.is_builtin(sound_data):
+    if sound_data is not None and self.pack_loader.has_auto_floor(sound_data):
       ambient = max(ambient, STARPILOT_AUTO_MIN)
     gain = ambient if key is None else effective_volume(
       key, self.saved_volumes.get(key), ambient,

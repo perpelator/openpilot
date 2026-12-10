@@ -304,8 +304,10 @@ class SoundPackLoader:
     self.stock_sounds: dict[str, np.ndarray] = {}
     self.builtin_sounds: dict[str, np.ndarray] = {}
 
-  def is_builtin(self, samples: np.ndarray) -> bool:
-    return any(samples is loaded for loaded in self.builtin_sounds.values())
+  def has_auto_floor(self, samples: np.ndarray) -> bool:
+    """StarPilot and pack sounds keep the Auto volume floor; comma's stock sounds keep stock Auto."""
+    return (any(samples is loaded for loaded in self.builtin_sounds.values()) or
+            not any(samples is loaded for loaded in self.stock_sounds.values()))
 
   def refresh(self, filenames: tuple[str, ...], now: float) -> dict[str, np.ndarray] | None:
     if 0 <= now - self.checked_at < 1.0:

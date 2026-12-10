@@ -23,7 +23,7 @@ def soundd(alert, *, builtin=False, saved=AUTO):
   owner.pending_stop = False
   owner.loaded_sounds = {key: np.array([.2, .4, .2, 0.], dtype=np.float32) for key in sound_list}
   owner.loaded_sounds[CRITICAL_MAX] = np.array([.1, .2, .3, .2, 0., 0.], dtype=np.float32)
-  owner.pack_loader = Mock(is_builtin=Mock(return_value=builtin))
+  owner.pack_loader = Mock(has_auto_floor=Mock(return_value=builtin))
   owner.saved_volumes = dict.fromkeys(ALERT_VOLUME_KEYS.values(), saved)
   return owner
 

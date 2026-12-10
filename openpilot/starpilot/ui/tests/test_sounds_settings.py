@@ -149,7 +149,7 @@ class SoundsSettingsTests(unittest.TestCase):
 
   def test_soundd_poll_reads_saved_values_without_touching_samples(self):
     sound = Soundd.__new__(Soundd)
-    sound.pack_loader = Mock(is_builtin=Mock(return_value=False))
+    sound.pack_loader = Mock(has_auto_floor=Mock(return_value=False))
     sound.volume_params = self.params
     sound.saved_volumes = {key: AUTO for key, _, _ in VOLUMES}
     sound.volume_read_at = 0.0
@@ -477,7 +477,7 @@ class SoundsSettingsTests(unittest.TestCase):
 
   def test_soundd_auto_samples_and_protected_warning_ramp(self):
     sound = Soundd.__new__(Soundd)
-    sound.pack_loader = Mock(is_builtin=Mock(return_value=False))
+    sound.pack_loader = Mock(has_auto_floor=Mock(return_value=False))
     sound.current_alert = AudibleAlert.engage
     sound.current_sound = AudibleAlert.engage
     sound.current_sound_frame = 0
@@ -506,7 +506,7 @@ class SoundsSettingsTests(unittest.TestCase):
 
   def test_auto_matches_prior_gain_for_every_stock_family_and_timeout(self):
     sound = Soundd.__new__(Soundd)
-    sound.pack_loader = Mock(is_builtin=Mock(return_value=False))
+    sound.pack_loader = Mock(has_auto_floor=Mock(return_value=False))
     waveform = np.array([0.5, -0.5], dtype=np.float32)
     sound.loaded_sounds = dict.fromkeys(sound_list, waveform)
     sound.saved_volumes = {key: AUTO for key, _, _ in VOLUMES}
@@ -538,7 +538,7 @@ class SoundsSettingsTests(unittest.TestCase):
 
   def test_looping_alert_final_chunk_keeps_producing_alert_gain(self):
     sound = Soundd.__new__(Soundd)
-    sound.pack_loader = Mock(is_builtin=Mock(return_value=False))
+    sound.pack_loader = Mock(has_auto_floor=Mock(return_value=False))
     sound.current_alert = AudibleAlert.promptRepeat
     sound.current_sound = AudibleAlert.promptRepeat
     sound.current_sound_frame = 2

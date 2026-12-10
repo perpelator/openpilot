@@ -32,7 +32,7 @@ def test_complete_production_alerts_preserve_stock_critical_max(tmp_path, select
   for filename in filenames:
     path = stock.parent / 'sounds_starpilot' / BUILTIN_FILES[filename] if selection != 'stock' and filename in BUILTIN_FILES else stock / filename
     np.testing.assert_array_equal(loaded[filename], read_wav(path))
-  assert not loader.is_builtin(loaded['dm_critical_max.wav'])
+  assert not loader.has_auto_floor(loaded['dm_critical_max.wav'])
   assert loader.refresh(filenames, 1) is None
 
 

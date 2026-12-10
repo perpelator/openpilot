@@ -53,7 +53,7 @@ class TestAvailabilityWarningDelivery(unittest.TestCase):
                            AudibleAlert.none: np.zeros(16, dtype=np.float32)}
     sound.current_volume = 1.0
     sound.saved_volumes = {}
-    self.fixture_attr(sound, 'pack_loader', N(is_builtin=lambda _: False))
+    self.fixture_attr(sound, 'pack_loader', N(has_auto_floor=lambda _: False))
     return sound
 
   def test_actual_serialized_publisher_latest_conflation_delivers_after_five_ms_recovery(self):
