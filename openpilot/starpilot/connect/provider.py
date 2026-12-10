@@ -37,6 +37,9 @@ TRANSIENT_KEYS = ('AccessToken', 'LastAthenaPingTime')
 MAX_STATE_BYTES = 8 * 1024 * 1024
 ROUTE_MARKER = '.cloud-provider'
 OFFLINE = Provider('offline', 'Cloud Unavailable', '', '', '', 'user.upload.disabled')
+# Devices that never chose a provider move to Konik at their next boot. The comma identity is saved
+# like any other switch, so choosing comma again restores it.
+DEFAULT_PROVIDER = 'konik'
 
 
 def root_path():
@@ -73,7 +76,7 @@ def _write(path, value):
 
 
 def configuration(root=None):
-  value = _read((root or root_path()) / 'provider.json', {'active': 'comma', 'selected': 'comma', 'requestedBoot': ''})
+  value = _read((root or root_path()) / 'provider.json', {'active': 'comma', 'selected': DEFAULT_PROVIDER, 'requestedBoot': ''})
   if (type(value) is not dict or set(value) != {'active', 'selected', 'requestedBoot'} or
       value['active'] not in PROVIDERS or value['selected'] not in PROVIDERS or type(value['requestedBoot']) is not str):
     raise ValueError('Cloud provider configuration is invalid')
@@ -178,7 +181,7 @@ def _restore(params, values):
 def activate_at_boot(params, *, root=None, boot=boot_id):
   """Called before managed services start; never changes provider in a live session."""
   root = root or root_path()
-  if not (root / 'provider.json').exists() and not (root / 'switch.json').exists():
+  if DEFAULT_PROVIDER == 'comma' and not (root / 'provider.json').exists() and not (root / 'switch.json').exists():
     params.put('ConnectProvider', 'comma', block=True)
     return
   with _exclusive(root):

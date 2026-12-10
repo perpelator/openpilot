@@ -108,13 +108,18 @@ def test_malformed_journal_does_not_partially_restore(environment):
   assert params.get('DongleId') == '0123456789abcdef'
 
 
-def test_default_boot_never_discards_existing_registration(environment):
+def test_default_boot_moves_to_konik_and_keeps_comma_registration(environment):
   root, params = environment
   params.put('DongleId', '0123456789abcdef')
-  p.activate_at_boot(params, root=root)
-  assert params.get('DongleId') == '0123456789abcdef'
+  p.activate_at_boot(params, root=root, boot=lambda: 'first')
+  assert params.get('ConnectProvider') == 'konik'
+  assert params.get('DongleId') is None  # Konik registers its own identity
+  p.activate_at_boot(params, root=root, boot=lambda: 'second')
+  assert params.get('ConnectProvider') == 'konik'
+  choose(root, 'comma', 'second')
+  p.activate_at_boot(params, root=root, boot=lambda: 'third')
   assert params.get('ConnectProvider') == 'comma'
-  assert not root.exists()
+  assert params.get('DongleId') == '0123456789abcdef'
 
 
 def test_corrupt_provider_goes_offline_without_selecting_other_account(environment):
