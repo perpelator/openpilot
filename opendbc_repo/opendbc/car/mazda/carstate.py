@@ -48,6 +48,7 @@ class CarState(CarStateBase):
     self.lkas_allowed_speed = False
 
     self.distance_button = 0
+    self.distance_setting = 0  # GEN2/GEN3: the car's ACC follow-distance setting, 0 while ACC is off
     self.accel_button = 0
     self.decel_button = 0
     self.cancel_button = 0
@@ -259,6 +260,15 @@ class CarState(CarStateBase):
     ret.steeringRateDeg = (ret.steeringAngleDeg - self._prev_steering_angle) / DT_CTRL
     self._prev_steering_angle = ret.steeringAngleDeg
     ret.cruiseState.standstill = ret.standstill if not self.CP.openpilotLongitudinalControl else False
+
+    # GEN2/GEN3 expose no distance button, only the follow-distance setting it steps (1-4, 0 while ACC is off).
+    # Report each step between real settings as one press on this frame and its release on the next.
+    cruze_state = cp.vl["CRUZE_STATE"] if self.CP.flags & MazdaFlags.GEN2 else cp_body.vl["CRUZE_STATE"]
+    distance_setting = int(cruze_state["DISTANCE_SETTING"])
+    prev_distance_button = self.distance_button
+    self.distance_button = int(0 < self.distance_setting != distance_setting > 0)
+    self.distance_setting = distance_setting
+    ret.buttonEvents = create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
 
     if self.CP.flags & MazdaFlags.GEN2:
       self.acc = copy.copy(cp.vl["ACC"])
