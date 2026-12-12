@@ -262,13 +262,9 @@ class CarState(CarStateBase):
     ret.cruiseState.standstill = ret.standstill if not self.CP.openpilotLongitudinalControl else False
 
     # GEN2/GEN3 expose no distance button, only the follow-distance setting it steps (1-4, 0 while ACC is off).
-    # Report each step between real settings as one press on this frame and its release on the next.
+    # StarPilot's personality follows this setting (openpilot/starpilot/car/toyota/gap_personality.py).
     cruze_state = cp.vl["CRUZE_STATE"] if self.CP.flags & MazdaFlags.GEN2 else cp_body.vl["CRUZE_STATE"]
-    distance_setting = int(cruze_state["DISTANCE_SETTING"])
-    prev_distance_button = self.distance_button
-    self.distance_button = int(0 < self.distance_setting != distance_setting > 0)
-    self.distance_setting = distance_setting
-    ret.buttonEvents = create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
+    self.distance_setting = int(cruze_state["DISTANCE_SETTING"])
 
     if self.CP.flags & MazdaFlags.GEN2:
       self.acc = copy.copy(cp.vl["ACC"])
