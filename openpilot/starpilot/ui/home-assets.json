@@ -136,6 +136,11 @@
       "file": "images/MazdaLogo.png",
       "bytes": 65916,
       "sha256": "2989a511afc42c49d98861c912225299966371f250db4a6cbe3fa7117877504d"
+    },
+    {
+      "file": "images/mazda3_rear.png",
+      "bytes": 268987,
+      "sha256": "3297bcad614bd1332f53fe06dc157c9e197127a3d381407ed611b6b19b33d697"
     }
   ]
 }

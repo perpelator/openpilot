@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from openpilot.starpilot.ui.accent_theme import mazda_theme_enabled, themed
 from openpilot.starpilot.ui.home_geometry import outside_rounded_border
 from openpilot.starpilot.ui.home_state import BIG_HOME_AREAS, HomeActionKind as Action, HomeMode, HomeState
 from openpilot.starpilot.ui.home_stats import DriveStatsDashboard, _format_decimal
@@ -13,19 +14,23 @@ from openpilot.starpilot.ui.temperature import format_temperature
 if TYPE_CHECKING:
   from openpilot.starpilot.ui.home import HomeView
 
-INK = rl.Color(245, 241, 255, 255)
-MUTED = rl.Color(180, 173, 194, 255)
-LILAC = rl.Color(201, 174, 255, 255)
+# Purple-tinted colors follow the Mazda theme, which turns them into matching white and grays.
+INK = themed(245, 241, 255)
+MUTED = themed(180, 173, 194)
+LILAC = themed(201, 174, 255)
 TEAL = rl.Color(117, 225, 204, 255)
-LINE = rl.Color(73, 54, 90, 255)
+LINE = themed(73, 54, 90)
 ALERT = rl.Color(255, 115, 125, 255)
 AMBER = rl.Color(255, 190, 109, 255)
-PANEL = rl.Color(17, 13, 22, 255)
+PANEL = themed(17, 13, 22)
+PANEL_PRIMARY = themed(28, 19, 40)
+BORDER_PRIMARY = themed(115, 82, 160)
+MAZDA_HERO = "images/mazda3_rear.png"
 
 
 def _panel(rect, primary=False):
-  rl.draw_rectangle_rounded(rect, 0.42, 12, rl.Color(28, 19, 40, 255) if primary else PANEL)
-  outside_rounded_border(rect, 0.42, 12, 2, rl.Color(115, 82, 160, 255) if primary else LINE)
+  rl.draw_rectangle_rounded(rect, 0.42, 12, PANEL_PRIMARY if primary else PANEL)
+  outside_rounded_border(rect, 0.42, 12, 2, BORDER_PRIMARY if primary else LINE)
 
 
 def _rect(action):
@@ -61,7 +66,11 @@ def _asset(view, name, x, y, w, h, c=LILAC):
   rl.draw_texture_ex(tex, rl.Vector2(x, y), 0, 1, c)
 
 
-def _eclipse():
+def _eclipse(view):
+  if mazda_theme_enabled():
+    # The Mazda3 takes the eclipse's corner, right-aligned with the cards and clear of the journal card below.
+    _asset(view, MAZDA_HERO, 2076 - 609, 72, 609, 480, rl.WHITE)
+    return
   from openpilot.starpilot.ui.umbra.menu_theme import skin
 
   tex = skin("flash-eclipse")
@@ -165,7 +174,7 @@ def render_nightfall(view: HomeView, state: HomeState) -> None:
       stats.render_records(rl.Rectangle(1218, 231, 858, 791))
     return
 
-  _eclipse()
+  _eclipse(view)
   _text(view, "StarPilot", FontRole.BRAND, 58, 84, 54, LILAC, width=250)
   # Native alert and update pills own the top row to the right of the wordmark.
   branch = "Stable" if state.branch in ("StarPilot", "stable") else state.branch

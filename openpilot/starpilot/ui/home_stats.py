@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 from openpilot.starpilot.ui.raylib import rl
+from openpilot.starpilot.ui.accent_theme import themed
 
 from openpilot.starpilot.ui.home_state import DriveStatsData, DriveSummary
 from openpilot.starpilot.ui.home_geometry import outside_rounded_border
 from openpilot.starpilot.ui.presentation import BitmapFonts, FontRole
 
 CARD_COLOR = rl.Color(18, 20, 29, 255)
-CARD_BORDER = rl.Color(67, 57, 86, 255)
-TEXT_COLOR = rl.Color(250, 248, 255, 255)
-MUTED_COLOR = rl.Color(190, 186, 207, 255)
+CARD_BORDER = themed(67, 57, 86)
+TEXT_COLOR = themed(250, 248, 255)
+MUTED_COLOR = themed(190, 186, 207)
 TRACK_COLOR = rl.Color(49, 51, 65, 255)
-PURPLE = rl.Color(139, 108, 197, 255)
+PURPLE = themed(139, 108, 197)  # follows the Mazda theme
+ICON_BACKGROUND = themed(40, 33, 68)
 TEAL = rl.Color(94, 200, 200, 255)
 
 
@@ -75,7 +77,7 @@ class DriveStatsDashboard:
 
   @staticmethod
   def _draw_record_icon(index: int, rect: rl.Rectangle) -> None:
-    rl.draw_rectangle_rounded(rect, 0.18, 8, rl.Color(40, 33, 68, 255))
+    rl.draw_rectangle_rounded(rect, 0.18, 8, ICON_BACKGROUND)
     cx = rect.x + rect.width / 2
     cy = rect.y + rect.height / 2
     color = PURPLE
