@@ -165,6 +165,7 @@ class LKAS_LIMITS:
   TI_STEER_THRESHOLD = 6
   TI_DISABLE_SPEED = 0    # kph
   TI_ENABLE_SPEED = 0     # kph
+  TI_FAULT_FRAMES = 50    # GEN2/GEN3: 0.5 s of an unhealthy TI before steering faults
 
 
 class Buttons:

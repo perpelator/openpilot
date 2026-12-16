@@ -63,6 +63,7 @@ class CarState(CarStateBase):
     self.ti_violation = 0
     self.ti_error = 0
     self.ti_lkas_allowed = False
+    self.ti_unhealthy_frames = 0  # GEN2/GEN3: consecutive frames with a TI CPU out of RUN or reporting a violation
 
     # Radar Interceptor / GEN2 passthrough copies of stock messages
     self.crz_info = None
@@ -244,7 +245,12 @@ class CarState(CarStateBase):
     ret.doorOpen = False  # cruise will not engage if a door is open (handled by car)
     ret.brakePressed = cp.vl["BRAKE_PEDAL"]["BRAKE_PRESSED"] == 1
     ret.steerFaultPermanent = False  # TODO: locate signal; the car shows a dash light on fault
-    ret.steerFaultTemporary = False  # TODO: locate signal
+    # The TI's four CPUs report RUN with no violation while healthy; anything else means our torque may not reach the rack.
+    # A healthy TI also reports a short violation right after power-on, which this surfaces as a standstill-only advisory.
+    ti_feedback = cp_body.vl["TI_FEEDBACK"]
+    ti_healthy = all(ti_feedback[f"CPU_{i}_STATE"] == TI_STATE.RUN and ti_feedback[f"CPU_{i}_VIOL"] == 0 for i in range(4))
+    self.ti_unhealthy_frames = 0 if ti_healthy else self.ti_unhealthy_frames + 1
+    ret.steerFaultTemporary = self.ti_unhealthy_frames > LKAS_LIMITS.TI_FAULT_FRAMES
 
     unit_conversion = CV.MPH_TO_MS if cp.vl["SYSTEM_SETTINGS"]["IMPERIAL_UNIT"] else CV.KPH_TO_MS
     ret.standstill = cp_cam.vl["SPEED"]["SPEED"] * unit_conversion < 0.1
