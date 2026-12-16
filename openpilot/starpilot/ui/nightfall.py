@@ -25,7 +25,9 @@ AMBER = rl.Color(255, 190, 109, 255)
 PANEL = themed(17, 13, 22)
 PANEL_PRIMARY = themed(28, 19, 40)
 BORDER_PRIMARY = themed(115, 82, 160)
-MAZDA_HERO = "images/mazda3_rear.png"
+MAZDA_HERO = "images/MazdaLogo.png"  # 2047x1669, the logo used across the Mazda theme
+# Oversized and bleeding off the top-right corner like the eclipse, ending above the journal card.
+MAZDA_HERO_RECT = (1460, -60, 760, 620)
 
 
 def _panel(rect, primary=False):
@@ -68,8 +70,7 @@ def _asset(view, name, x, y, w, h, c=LILAC):
 
 def _eclipse(view):
   if mazda_theme_enabled():
-    # The Mazda3 takes the eclipse's corner, right-aligned with the cards and clear of the journal card below.
-    _asset(view, MAZDA_HERO, 2076 - 609, 72, 609, 480, rl.WHITE)
+    _asset(view, MAZDA_HERO, *MAZDA_HERO_RECT, rl.WHITE)
     return
   from openpilot.starpilot.ui.umbra.menu_theme import skin
 

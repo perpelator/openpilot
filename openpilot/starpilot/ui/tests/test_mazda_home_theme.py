@@ -23,7 +23,7 @@ def test_mazda_theme_turns_home_accents_white_and_restores_purple():
   assert rgb(nightfall.LILAC) == (201, 174, 255)
 
 
-def test_mazda_theme_swaps_the_eclipse_for_the_reviewed_mazda3_artwork():
+def test_mazda_theme_swaps_the_eclipse_for_the_mazda_logo_bleeding_off_the_corner():
   assert validate_home_asset(Path(BASEDIR) / "openpilot/selfdrive/assets", nightfall.MAZDA_HERO)
   view = Mock()
   try:
@@ -34,6 +34,8 @@ def test_mazda_theme_swaps_the_eclipse_for_the_reviewed_mazda3_artwork():
     assert args[1] == nightfall.MAZDA_HERO
     x, y, w, h = args[2:6]
     journal = nightfall._rect(nightfall.Action.OPEN_JOURNAL)
-    assert x + w <= 2076 and y + h < journal.y  # right-aligned with the cards and clear of the journal card
+    assert x + w > 2160 and y < 0  # clipped by the top-right corner
+    assert y + h < journal.y  # clear of the journal card
+    assert abs(h / w - 1669 / 2047) < 0.01  # logo keeps its proportions
   finally:
     set_mazda_theme(False)
